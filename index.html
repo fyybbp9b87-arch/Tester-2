@@ -1,0 +1,423 @@
+<script>
+
+const chat=document.getElementById("chat");
+const input=document.getElementById("prompt");
+const sendBtn=document.getElementById("sendBtn");
+
+// ======================
+// SETTINGS
+// ======================
+
+const OPENROUTER_API_KEY="YOUR_API_KEY_HERE";
+
+// ======================
+// CHAT UI
+// ======================
+
+function addMessage(text,type){
+
+const div=document.createElement("div");
+
+div.className="msg "+type;
+
+div.innerHTML=text;
+
+chat.appendChild(div);
+
+chat.scrollTop=chat.scrollHeight;
+
+return div;
+}
+
+function normalize(text){
+
+return text
+.toLowerCase()
+.replace(/[?.,!]/g,"")
+.trim();
+}
+
+// ======================
+// LOCAL KNOWLEDGE AI
+// ======================
+
+function localAI(question){
+
+const q=normalize(question);
+
+const facts=[
+
+{
+keys:["capital","china"],
+answer:"Beijing is the capital of China."
+},
+
+{
+keys:["capital","france"],
+answer:"Paris is the capital of France."
+},
+
+{
+keys:["currency"],
+answer:"The official currency of the United Melon Nations is the Melon Crown (MC)."
+},
+
+{
+keys:["what is umn"],
+answer:"The United Melon Nations is a fictional nation based on unity, growth, and strength."
+},
+
+{
+keys:["motto"],
+answer:"The motto of UMN is: Unity • Growth • Strength."
+},
+
+{
+keys:["largest planet"],
+answer:"Jupiter is the largest planet in the Solar System."
+},
+
+{
+keys:["what is gravity"],
+answer:"Gravity is the force that pulls objects toward each other."
+},
+
+{
+keys:["what is ai"],
+answer:"Artificial Intelligence (AI) is technology that allows computers to think, learn, and solve problems."
+},
+
+{
+keys:["how do planes fly"],
+answer:"Planes fly because their wings generate lift as air moves around them."
+},
+
+{
+keys:["how do computers work"],
+answer:"Computers process instructions using billions of tiny switches called transistors."
+}
+
+];
+
+for(const item of facts){
+
+let match=true;
+
+for(const key of item.keys){
+
+if(!q.includes(key)){
+match=false;
+break;
+}
+}
+
+if(match){
+return item.answer;
+}
+}
+
+return null;
+}
+
+// ======================
+// POWERFUL AI SYSTEM
+// ======================
+
+async function powerfulAI(question){
+
+try{
+
+const response=await fetch(
+
+"https://openrouter.ai/api/v1/chat/completions",
+
+{
+method:"POST",
+
+headers:{
+"Content-Type":"application/json",
+"Authorization":"Bearer " + OPENROUTER_API_KEY
+},
+
+body:JSON.stringify({
+
+model:"deepseek/deepseek-chat-v3-0324",
+
+messages:[
+
+{
+role:"system",
+
+content:`
+
+You are UMN AI.
+
+An advanced AI assistant for the United Melon Nations.
+
+Your personality:
+- intelligent
+- educational
+- powerful
+- friendly
+- accurate
+- helpful
+- advanced like Copilot
+
+Rules:
+- explain clearly
+- answer directly
+- help with coding
+- help with learning
+- help with math
+- teach step-by-step
+- avoid fake answers
+- use reliable information
+- summarize when needed
+
+`
+
+},
+
+{
+role:"user",
+content:question
+}
+
+],
+
+temperature:0.7
+
+})
+
+}
+
+);
+
+const data=await response.json();
+
+if(data.choices){
+
+return data.choices[0].message.content;
+}
+
+}catch(error){
+
+console.log(error);
+
+}
+
+return null;
+}
+
+// ======================
+// WIKIPEDIA
+// ======================
+
+async function wikipedia(question){
+
+try{
+
+const response=await fetch(
+"https://en.wikipedia.org/api/rest_v1/page/summary/" +
+encodeURIComponent(question)
+);
+
+const data=await response.json();
+
+if(data.extract){
+
+return{
+source:"Wikipedia",
+reliability:9,
+answer:data.extract
+};
+}
+
+}catch(e){}
+
+return null;
+}
+
+// ======================
+// DUCKDUCKGO
+// ======================
+
+async function duckduckgo(question){
+
+try{
+
+const response=await fetch(
+"https://api.duckduckgo.com/?q=" +
+encodeURIComponent(question) +
+"&format=json&no_redirect=1"
+);
+
+const data=await response.json();
+
+if(data.Answer){
+
+return{
+source:"DuckDuckGo",
+reliability:10,
+answer:data.Answer
+};
+}
+
+if(data.AbstractText){
+
+return{
+source:"DuckDuckGo",
+reliability:8,
+answer:data.AbstractText
+};
+}
+
+}catch(e){}
+
+return null;
+}
+
+// ======================
+// WIKIDATA
+// ======================
+
+async function wikidata(question){
+
+try{
+
+const response=await fetch(
+"https://www.wikidata.org/w/api.php?action=wbsearchentities&search=" +
+encodeURIComponent(question) +
+"&language=en&format=json&origin=*"
+);
+
+const data=await response.json();
+
+if(data.search && data.search.length>0){
+
+return{
+source:"Wikidata",
+reliability:7,
+answer:data.search[0].description
+};
+}
+
+}catch(e){}
+
+return null;
+}
+
+// ======================
+// LEARNING MODE
+// ======================
+
+function shorten(text){
+
+const parts=text.split(". ");
+
+return parts.slice(0,5).join(". ") + ".";
+}
+
+function learningMode(question,answer){
+
+const q=question.toLowerCase();
+
+if(
+q.includes("what is") ||
+q.includes("how") ||
+q.includes("why") ||
+q.includes("learn")
+){
+
+return "📘 Learning Mode\n\n" + answer;
+}
+
+return answer;
+}
+
+// ======================
+// MAIN AI
+// ======================
+
+async function askAI(question){
+
+// Local knowledge first
+const local=localAI(question);
+
+if(local){
+
+return learningMode(question,local);
+}
+
+// Powerful AI system
+const aiAnswer=await powerfulAI(question);
+
+if(aiAnswer){
+
+return aiAnswer;
+}
+
+// Backup systems
+const results=await Promise.all([
+duckduckgo(question),
+wikipedia(question),
+wikidata(question)
+]);
+
+const valid=results.filter(r=>r);
+
+if(valid.length===0){
+
+return "UMN AI could not find a reliable answer.";
+}
+
+valid.sort((a,b)=>b.reliability-a.reliability);
+
+const best=valid[0];
+
+return learningMode(
+question,
+shorten(best.answer)
+);
+}
+
+// ======================
+// SEND MESSAGE
+// ======================
+
+async function sendMessage(){
+
+const question=input.value.trim();
+
+if(!question){
+return;
+}
+
+addMessage(question,"user");
+
+input.value="";
+
+const loading=addMessage(
+'<span class="typing"></span><span class="typing"></span><span class="typing"></span>',
+"ai"
+);
+
+const answer=await askAI(question);
+
+loading.innerText=answer;
+}
+
+// ======================
+// EVENTS
+// ======================
+
+sendBtn.addEventListener("click",sendMessage);
+
+input.addEventListener("keypress",function(event){
+
+if(event.key==="Enter"){
+sendMessage();
+}
+});
+
+</script>
